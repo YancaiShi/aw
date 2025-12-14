@@ -1,0 +1,7 @@
+ignoredBuiltDependencies:
+  - core-js
+  - vue-demi
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+  - weapp-tailwindcss

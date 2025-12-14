@@ -1,0 +1,47 @@
+{
+  "name": "uniapp-vue3-pinia-ts-starter",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "env:dev": "node ./scripts/set-env.cjs dev",
+    "env:prod": "node ./scripts/set-env.cjs prod",
+    "env:show": "node -e \"const fs=require('node:fs');const p='.env.local';console.log(fs.existsSync(p)?fs.readFileSync(p,'utf8'):'.env.local not found');\"",
+    "tw": "pnpm exec tailwindcss -c tailwind.config.cjs -i ./src/tailwind.css -o ./src/tailwind.weapp.css",
+    "tw:watch": "pnpm exec tailwindcss -c tailwind.config.cjs -i ./src/tailwind.css -o ./src/tailwind.weapp.css --watch",
+    "tw:watch:stop": "powershell -NoProfile -Command \"$ts=(Get-Date).ToString('s'); $twWatchPidFile=Join-Path (Resolve-Path .).Path '.tailwind-watch.pid'; if (!(Test-Path $twWatchPidFile)) { Write-Host ('['+$ts+'] tailwind watch: pid file not found, nothing to stop: '+$twWatchPidFile); exit 0 }; $watchPid=Get-Content $twWatchPidFile -ErrorAction SilentlyContinue; if (!$watchPid) { Write-Host ('['+$ts+'] tailwind watch: pid file exists but empty, removing: '+$twWatchPidFile); Remove-Item $twWatchPidFile -Force -ErrorAction SilentlyContinue; exit 0 }; Write-Host ('['+$ts+'] tailwind watch: stopping pid '+$watchPid+' ...'); try { Stop-Process -Id $watchPid -Force -ErrorAction Stop; Write-Host ('['+$ts+'] tailwind watch: stopped pid '+$watchPid) } catch { Write-Host ('['+$ts+'] tailwind watch: failed to stop pid '+$watchPid+' -> '+$_.Exception.Message) }; Remove-Item $twWatchPidFile -Force -ErrorAction SilentlyContinue\"",
+    "tw:watch:bg": "powershell -NoProfile -Command \"$ts=(Get-Date).ToString('s'); $wd=(Resolve-Path .).Path; $twWatchPidFile=Join-Path $wd '.tailwind-watch.pid'; if (Test-Path $twWatchPidFile) { $oldPid=Get-Content $twWatchPidFile -ErrorAction SilentlyContinue; if ($oldPid) { Write-Host ('['+$ts+'] tailwind watch: existing pid file found, stopping old pid '+$oldPid+' ...'); try { Stop-Process -Id $oldPid -Force -ErrorAction Stop; Write-Host ('['+$ts+'] tailwind watch: stopped old pid '+$oldPid) } catch { Write-Host ('['+$ts+'] tailwind watch: failed to stop old pid '+$oldPid+' -> '+$_.Exception.Message) } }; Remove-Item $twWatchPidFile -Force -ErrorAction SilentlyContinue }; Write-Host ('['+$ts+'] tailwind watch: starting in background ...'); $p=Start-Process -PassThru -WindowStyle Hidden -WorkingDirectory $wd -FilePath 'pnpm' -ArgumentList @('-s','tw:watch'); Set-Content -Path $twWatchPidFile -Value $p.Id; Write-Host ('['+$ts+'] tailwind watch: started pid '+$p.Id+' (pid file: '+$twWatchPidFile+')')\"",
+    "postinstall": "pnpm -s tw || npm run -s tw",
+    "lint": "eslint --ext .ts,.vue src",
+    "type-check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "vue3",
+    "@dcloudio/uni-app-plus": "vue3",
+    "@dcloudio/uni-components": "vue3",
+    "@dcloudio/uni-h5": "vue3",
+    "@dcloudio/uni-mp-weixin": "vue3",
+    "pinia": "2.1.7",
+    "vue": "3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.19",
+    "@dcloudio/uni-cli-shared": "vue3",
+    "@dcloudio/vite-plugin-uni": "vue3",
+    "@tailwindcss/cli": "^4.1.18",
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "autoprefixer": "^10.4.22",
+    "cross-env": "^7.0.3",
+    "eslint": "^9.0.0",
+    "eslint-plugin-vue": "^9.0.0",
+    "postcss": "^8.5.6",
+    "sass": "1.78.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.6.0",
+    "vite": "5.2.8",
+    "weapp-tailwindcss": "^4.8.12",
+    "vue-tsc": "^2.0.0"
+  }
+}
