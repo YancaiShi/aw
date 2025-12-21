@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import Index from "@/pages/index/index.vue";
+import { computed } from "vue";
+import { useAppStore } from "@/store";
+
+const appStore = useAppStore();
+const theme = computed(() => appStore.theme);
 </script>
 
 <template>
-  <view class="app-root">
-    <Index />
+  <view class="app-root aw-bg aw-text" :data-theme="theme">
+    <!-- UniApp injects pages here -->
+    <slot />
   </view>
 </template>
 
 <style lang="scss">
+/* Global Styles */
 .app-root {
   min-height: 100vh;
   display: flex;

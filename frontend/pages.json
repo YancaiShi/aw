@@ -3,15 +3,19 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "首页"
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "",
+        "usingComponents": {
+          "login-modal": "/components/auth/login-modal/index"
+        }
       }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "uni-app starter",
+    "navigationBarTitleText": "爆文创作助手",
     "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f5f5f5"
+    "backgroundColor": "#f8fafc"
   },
   "uniIdRouter": {}
 }

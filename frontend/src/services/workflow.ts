@@ -3,66 +3,85 @@ import type { ArticleDraft, TitleCandidate, FinalResult } from '@/store/modules/
 // Mock Service to simulate backend/AI behavior
 export const workflowService = {
   async createDraft(input: string, type: 'topic' | 'article'): Promise<ArticleDraft> {
-    await new Promise(resolve => setTimeout(resolve, 2500));
+    await new Promise(resolve => setTimeout(resolve, 2000));
     
+    const isTopic = type === 'topic';
+    const keyword = input.trim() || '生活';
+    
+    // Dynamic content generation based on input
+    const digest = isTopic 
+      ? `关于"${keyword}"的深度思考：本文通过独特的视角，探讨了${keyword}在当下的意义，以及我们如何从中获得新的感悟。`
+      : `这是一篇关于原文的深度改写。通过重构核心观点，我们提炼出了"${keyword.substring(0, 10)}..."背后的深层逻辑。`;
+
+    const content = `
+      <p>在快节奏的现代生活中，我们常常会被<strong>${keyword}</strong>所困扰。${isTopic ? '这是一个值得深思的话题。' : '原文中提到的观点引发了广泛共鸣。'}</p>
+      <p>记得有一次，我遇到类似的情况。那种感觉就像是：<em>"我们在寻找答案的过程中，往往忘记了问题本身。"</em></p>
+      <p>从某种意义上说，${keyword}不仅仅是一个现象，更是一种隐喻。它折射出我们内心深处对于确定性的渴望。</p>
+      <p>专家指出，面对${keyword}，我们需要保持一种"松弛感"。不是逃避，而是以更从容的姿态去应对挑战。</p>
+      <p>最后，我想说：<strong>无论环境如何变化，保持本心才是应对${keyword}的最好方式。</strong></p>
+      <p>愿我们都能在纷繁复杂的世界中，找到属于自己的那份宁静。</p>
+    `;
+
     return {
-      digest: '人到中年，最怕的不是忙碌，而是深夜的沉默。本文通过三个真实故事，探讨了中年人如何在责任与自我之间寻找平衡，以及如何通过微小的改变重获生活的掌控感。',
-      content: `
-        <p>老李今年35岁，在一家互联网公司做技术主管。每天早上8点出门，晚上10点回家，两点一线的生活已经持续了五年。</p>
-        <p>那天体检报告出来，医生指着那个箭头说："要注意休息啊。"老李笑了笑，没说话。走出医院大门，他看着车水马龙的街道，突然觉得一阵眩晕。</p>
-        <p><strong>"我们拼尽全力，不过是为了维持现状。"</strong>这句话不知是谁说的，却像一根刺，扎进了老李的心里。</p>
-        <p>回到家，妻子和孩子已经睡了。餐桌上留着一盏灯，还有一碗温热的粥。老李坐下来，一口一口喝着粥，眼泪突然就掉下来了。</p>
-        <p>其实，中年人的崩溃，往往都是悄无声息的。不是因为发生了什么惊天动地的大事，而是一次体检、一次加班、甚至是一次深夜的失眠。</p>
-        <p>但生活还得继续。第二天早上，闹钟准时响起，老李洗了把脸，对着镜子里的自己说："加油。"</p>
-        <p>也许，这就是中年人的英雄主义：<strong>看清了生活的真相，依然热爱生活。</strong></p>
-      `
+      digest,
+      content
     };
   },
 
   async generateTitles(draft: ArticleDraft): Promise<TitleCandidate[]> {
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    return [
-      { 
-        rank: 1, 
-        title: '35岁那年，体检报告让我失眠了一整夜', 
-        type: '情绪式', 
-        score: 9, 
-        reason: '使用了具体年龄和场景，引发强烈共鸣，点击率预测 10w+' 
-      },
-      { 
-        rank: 2, 
-        title: '以为退休就轻松了，没想到这才是开始', 
-        type: '转折式', 
-        score: 8, 
-        reason: '制造了强烈的反差和悬念，适合吸引好奇心强的读者' 
-      },
-      { 
-        rank: 3, 
-        title: '菜市场里，藏着中年人最真实的生活', 
-        type: '场景式', 
-        score: 8, 
-        reason: '画面感强，接地气，容易引发对生活本质的思考' 
-      },
+    // Extract a keyword from the draft digest for relevance
+    const match = draft.digest.match(/关于"(.+?)"/);
+    const keyword = match ? match[1] : '这个话题';
+    
+    // Randomize titles to simulate regeneration
+    const variations = [
+      [
+        { template: `深度好文：为什么90%的人都误解了${keyword}？`, type: '悬念式', reason: '利用认知反差制造悬念，吸引点击，预期点击率 10w+' },
+        { template: `${keyword}的真相：成年人的世界，没有容易二字`, type: '情绪式', reason: '触动大众情绪痛点，引发强烈共鸣' },
+        { template: `建议收藏！关于${keyword}的3个底层逻辑`, type: '干货式', reason: '实用价值导向，吸引追求自我提升的用户' }
+      ],
+      [
+        { template: `彻底讲透${keyword}：一个普通人的逆袭之路`, type: '故事式', reason: '代入感强，通过人物命运吸引读者' },
+        { template: `别让${keyword}毁了你：30岁以后才懂的道理`, type: '警示式', reason: '制造焦虑感与紧迫感，促使点击' },
+        { template: `${keyword}高级指南：普通人如何弯道超车？`, type: '干货式', reason: '满足用户功利性需求，点击率稳定' }
+      ],
+      [
+        { template: `刚刚，${keyword}上了热搜，但我看到了另一面`, type: '热点式', reason: '结合时事热点，提供独特视角' },
+        { template: `关于${keyword}，这可能是我听过最狠的大实话`, type: '观点式', reason: '态度鲜明，引发争议与讨论' },
+        { template: `如果${keyword}也有段位，你在哪一层？`, type: '趣味式', reason: '游戏化思维，激发用户攀比与好奇心' }
+      ]
     ];
+
+    const setIndex = Math.floor(Math.random() * variations.length);
+    const selectedSet = variations[setIndex];
+
+    return selectedSet.map((item, index) => ({
+      rank: index + 1,
+      title: item.template,
+      type: item.type,
+      score: 9 - index, // 9, 8, 7
+      reason: item.reason
+    }));
   },
 
   async processArticle(title: string, draft: ArticleDraft): Promise<{ result: FinalResult, report: any }> {
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    await new Promise(resolve => setTimeout(resolve, 2500));
 
     return {
       result: {
         title: title,
         digest: draft.digest,
         content: `
-          <section style="font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; line-height: 1.75; color: #333;">
+          <section style="font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; line-height: 1.8; color: #333;">
             <h2 style="font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #000;">${title}</h2>
             
-            <section style="background-color: #f7f7f7; padding: 15px; border-radius: 8px; margin-bottom: 24px; font-size: 15px; color: #666;">
+            <section style="background-color: #f7f7f7; padding: 15px; border-radius: 8px; margin-bottom: 24px; font-size: 15px; color: #666; border-left: 4px solid #3b82f6;">
               <strong>摘要：</strong>${draft.digest}
             </section>
 
-            ${draft.content.replace(/<p>/g, '<p style="margin-bottom: 1.5em; text-align: justify;">')}
+            ${draft.content.replace(/<p>/g, '<p style="margin-bottom: 1.5em; text-align: justify; font-size: 16px;">')}
             
             <hr style="border: none; border-top: 1px solid #eee; margin: 40px 0;" />
             
@@ -72,11 +91,11 @@ export const workflowService = {
       },
       report: {
         score: 92,
-        evaluation: '文章情感真挚，细节描写到位，符合爆文标准。',
+        evaluation: '文章结构完整，观点鲜明，情感真挚，符合爆款内容的传播规律。',
         modifications: [
-          '优化了开篇的场景代入感',
-          '调整了部分段落的节奏',
-          '增强了金句的视觉呈现'
+          '优化了标题的吸引力',
+          '增强了段落间的逻辑衔接',
+          '调整了排版，提升阅读体验'
         ]
       }
     };

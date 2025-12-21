@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { reactive, computed } from 'vue';
 import { workflowService } from '@/services/workflow';
+import { useUserStore } from '@/store/modules/user';
 
 // Types
 export type InputType = 'topic' | 'article';
@@ -44,6 +45,33 @@ export interface WorkflowState {
   loadingMessage: string;
 }
 
+const STORAGE_KEY = 'aw:workflow:draft:v1';
+
+const safeGetStorage = <T>(key: string): T | null => {
+  try {
+    const value = uni.getStorageSync(key);
+    return (value ?? null) as T | null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const safeSetStorage = (key: string, value: unknown): void => {
+  try {
+    uni.setStorageSync(key, value);
+  } catch (_) {
+    // ignore
+  }
+};
+
+const safeRemoveStorage = (key: string): void => {
+  try {
+    uni.removeStorageSync(key);
+  } catch (_) {
+    // ignore
+  }
+};
+
 // Factory function for initial state
 const createInitialState = (): WorkflowState => ({
   input: '',
@@ -62,6 +90,18 @@ export const useWorkflowStore = defineStore('workflow', () => {
   // State
   const state = reactive<WorkflowState>(createInitialState());
 
+  const persist = (): void => {
+    safeSetStorage(STORAGE_KEY, state);
+  };
+
+  const hydrateFromCache = (): void => {
+    const cached = safeGetStorage<Partial<WorkflowState>>(STORAGE_KEY);
+    if (!cached) return;
+
+    // Only hydrate known keys
+    Object.assign(state, createInitialState(), cached);
+  };
+
   // Getters
   const isInputValid = computed(() => !!state.input.trim());
   const hasTitles = computed(() => state.titles.length > 0);
@@ -70,20 +110,24 @@ export const useWorkflowStore = defineStore('workflow', () => {
   // Actions
   const resetState = (): void => {
     Object.assign(state, createInitialState());
+    safeRemoveStorage(STORAGE_KEY);
   };
 
   const setInput = (value: string, type: InputType): void => {
     state.input = value;
     state.inputType = type;
+    persist();
   };
 
   const setLoading = (loading: boolean, message: string = ''): void => {
     state.isLoading = loading;
     state.loadingMessage = message;
+    persist();
   };
 
   const setStep = (step: WorkflowStep): void => {
     state.currentStep = step;
+    persist();
   };
 
   // Business Actions (Mocking API calls for now)
@@ -102,6 +146,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
       if (state.currentStep !== 'creating') return false;
 
       state.draft = draft;
+      persist();
       return true;
     } catch (error) {
       console.error('Draft creation failed:', error);
@@ -128,6 +173,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
       if (state.currentStep !== 'creating') return false;
 
       state.titles = titles;
+      persist();
       setLoading(false);
       setStep('title-selection');
       return true;
@@ -148,15 +194,22 @@ export const useWorkflowStore = defineStore('workflow', () => {
    * Orchestrator: Run the full creation flow
    */
   const startCreation = async (): Promise<void> => {
-    if (!state.input.trim()) return;
+    // Allow empty input for testing if needed, or handle gracefully
+    if (!state.input && !state.input.trim()) {
+       return;
+    }
+
+    const userStore = useUserStore();
+    const ok = userStore.ensureCanProcessArticle({ type: 'startCreation' });
+    if (!ok) return;
 
     // 1. Create Draft
     const draftSuccess = await createDraft();
-    if (!draftSuccess) return; // Exit if failed or interrupted
+    if (!draftSuccess) return; 
 
     // 2. Generate Titles
     const titleSuccess = await generateTitles();
-    if (!titleSuccess) return; // Exit if failed or interrupted
+    if (!titleSuccess) return; 
 
     // Success: Move to next step
     setLoading(false);
@@ -164,7 +217,12 @@ export const useWorkflowStore = defineStore('workflow', () => {
   };
 
   const selectTitle = async (title: string): Promise<void> => {
+    const userStore = useUserStore();
+    const ok = userStore.ensureCanProcessArticle({ type: 'selectTitle', payload: { title } });
+    if (!ok) return;
+
     state.selectedTitle = title;
+    persist();
     
     setLoading(true, '正在审校、改稿并排版...');
     setStep('processing');
@@ -176,6 +234,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
 
       state.finalResult = result;
       state.report = report;
+      persist();
       setLoading(false);
       setStep('result');
     } catch (error) {
@@ -191,20 +250,27 @@ export const useWorkflowStore = defineStore('workflow', () => {
       state.currentStep = 'input';
       state.titles = [];
       state.draft = null;
+      persist();
     } else if (state.currentStep === 'result') {
       state.currentStep = 'title-selection';
       state.finalResult = null;
       state.report = null;
+      persist();
     }
   };
+
+  // hydrate on init
+  hydrateFromCache();
 
   return {
     state,
     isInputValid,
     hasTitles,
     hasResult,
+    hydrateFromCache,
     resetState,
     setInput,
+    setLoading,
     createDraft,    // Exporting granular actions if needed individually
     generateTitles, // Exporting granular actions if needed individually
     startCreation,

@@ -1,1 +1,197 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Light Mode - Premium SaaS/iOS Feel */
+    --aw-bg: #f9fafb; /* Softer, warmer gray */
+    --aw-surface: #ffffff;
+    --aw-surface-2: #f3f4f6;
+    --aw-surface-overlay: rgba(255, 255, 255, 0.85);
+    --aw-backdrop: rgba(15, 23, 42, 0.4);
+    
+    --aw-text: #0f172a;
+    --aw-text-muted: #64748b;
+    
+    --aw-border: rgba(15, 23, 42, 0.06); /* Lighter, cleaner border */
+    --aw-press: rgba(15, 23, 42, 0.04);
+    
+    /* Brand Colors - Adjusted for Vibrancy */
+    --aw-primary: #3b82f6;
+    --aw-primary-700: #2563eb;
+    --aw-primary-soft: rgba(59, 130, 246, 0.1);
+    --aw-primary-soft-press: rgba(59, 130, 246, 0.18);
+    
+    /* Semantic Colors */
+    --aw-success: #10b981;
+    --aw-danger: #ef4444;
+    --aw-danger-soft: rgba(239, 68, 68, 0.1);
+    --aw-danger-border: rgba(239, 68, 68, 0.2);
+    --aw-danger-soft-press: rgba(239, 68, 68, 0.15);
+
+    /* Radii - Modern & Organic */
+    --aw-radius-sm: 8px;
+    --aw-radius-md: 12px;
+    --aw-radius-lg: 16px;
+    --aw-radius-xl: 24px;
+
+    /* Shadows - Diffuse & Multi-layer */
+    --aw-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --aw-shadow-sm: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+    --aw-shadow-md: 0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+    --aw-shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.06), 0 10px 10px -5px rgba(15, 23, 42, 0.02);
+    --aw-shadow-primary: 0 8px 20px -4px rgba(59, 130, 246, 0.4);
+    --aw-shadow-success: 0 8px 20px -4px rgba(16, 185, 129, 0.35);
+  }
+
+  [data-theme="dark"] {
+    /* Dark Mode - Rich & Deep */
+    --aw-bg: #020617; /* Slate 950 */
+    --aw-surface: #0f172a; /* Slate 900 */
+    --aw-surface-2: #1e293b; /* Slate 800 */
+    --aw-surface-overlay: rgba(15, 23, 42, 0.85);
+    --aw-backdrop: rgba(0, 0, 0, 0.7);
+    
+    --aw-text: #f1f5f9;
+    --aw-text-muted: #94a3b8;
+    
+    --aw-border: rgba(148, 163, 184, 0.12);
+    --aw-press: rgba(148, 163, 184, 0.1);
+    
+    --aw-primary: #60a5fa;
+    --aw-primary-700: #3b82f6;
+    --aw-primary-soft: rgba(96, 165, 250, 0.15);
+    --aw-primary-soft-press: rgba(96, 165, 250, 0.25);
+    
+    --aw-success: #34d399;
+    --aw-danger: #f87171;
+    --aw-danger-soft: rgba(248, 113, 113, 0.15);
+    --aw-danger-border: rgba(248, 113, 113, 0.25);
+    --aw-danger-soft-press: rgba(248, 113, 113, 0.2);
+
+    --aw-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --aw-shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    --aw-shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+    --aw-shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    --aw-shadow-primary: 0 8px 25px -5px rgba(96, 165, 250, 0.25);
+    --aw-shadow-success: 0 8px 25px -5px rgba(52, 211, 153, 0.2);
+  }
+
+  body, view, text {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer utilities {
+  .aw-bg { background-color: var(--aw-bg); }
+  .aw-surface { background-color: var(--aw-surface); }
+  .aw-surface-2 { background-color: var(--aw-surface-2); }
+  .aw-surface-overlay { background-color: var(--aw-surface-overlay); }
+  .aw-backdrop { background-color: var(--aw-backdrop); }
+  
+  .aw-border { border-color: var(--aw-border); }
+  
+  .aw-text { color: var(--aw-text); }
+  .aw-text-muted { color: var(--aw-text-muted); }
+  
+  .aw-placeholder-muted::placeholder {
+    color: var(--aw-text-muted);
+    opacity: 0.6;
+  }
+
+  .aw-card {
+    background-color: var(--aw-surface);
+    border: 1px solid var(--aw-border);
+    border-radius: var(--aw-radius-lg);
+    box-shadow: var(--aw-shadow-sm);
+  }
+
+  .aw-active-surface:active { background-color: var(--aw-surface-2); }
+  .aw-active-press:active { background-color: var(--aw-press); }
+  
+  .aw-divider { background-color: var(--aw-border); }
+
+  /* Button Base */
+  .aw-btn {
+    font-weight: 600;
+    border-radius: var(--aw-radius-md);
+    border: 1px solid transparent;
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
+
+  /* Button Variants */
+  .aw-btn-primary {
+    background-color: var(--aw-primary);
+    color: #fff;
+    box-shadow: var(--aw-shadow-primary);
+  }
+  .aw-btn-primary:active {
+    background-color: var(--aw-primary-700);
+    transform: scale(0.98);
+    box-shadow: none;
+  }
+
+  .aw-btn-default {
+    background-color: var(--aw-surface);
+    color: var(--aw-text);
+    border-color: var(--aw-border);
+    box-shadow: var(--aw-shadow-xs);
+  }
+  .aw-btn-default:active {
+    background-color: var(--aw-surface-2);
+    border-color: var(--aw-border);
+    transform: scale(0.98);
+  }
+
+  .aw-btn-outline {
+    background-color: transparent;
+    color: var(--aw-primary);
+    border-color: var(--aw-primary);
+  }
+  .aw-btn-outline:active {
+    background-color: var(--aw-primary-soft);
+    transform: scale(0.98);
+  }
+
+  .aw-btn-soft {
+    background-color: var(--aw-primary-soft);
+    color: var(--aw-primary);
+  }
+  .aw-btn-soft:active {
+    background-color: var(--aw-primary-soft-press);
+    transform: scale(0.98);
+  }
+
+  .aw-btn-text {
+    background-color: transparent;
+    color: var(--aw-text-muted);
+    box-shadow: none;
+  }
+  .aw-btn-text:active {
+    background-color: var(--aw-press);
+    color: var(--aw-text);
+  }
+
+  .aw-btn-danger {
+    background-color: var(--aw-danger-soft);
+    color: var(--aw-danger);
+    border-color: var(--aw-danger-border);
+  }
+  .aw-btn-danger:active {
+    background-color: var(--aw-danger-soft-press);
+    transform: scale(0.98);
+  }
+
+  .aw-btn-success {
+    background-color: var(--aw-success);
+    color: #fff;
+    box-shadow: var(--aw-shadow-success);
+  }
+  .aw-btn-success:active {
+    box-shadow: none;
+    transform: scale(0.98);
+  }
+}

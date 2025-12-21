@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { useWorkflowStore } from '@/store';
-import WorkflowInput from '@/components/workflow/WorkflowInput/index.vue';
-import TitleSelector from '@/components/workflow/TitleSelector/index.vue';
-import ResultDisplay from '@/components/workflow/ResultDisplay/index.vue';
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { useWorkflowStore, useUserStore } from '@/store';
+import WorkflowInput from '@/components/workflow/workflow-input/index.vue';
+import TitleSelector from '@/components/workflow/title-selector/index.vue';
+import ResultDisplay from '@/components/workflow/result-display/index.vue';
+import BaseButton from '@/components/base/base-button/index.vue';
+import BaseIcon from '@/components/base/base-icon/index.vue';
+import { ref, computed, onUnmounted, watch, onMounted } from 'vue';
+
+declare const uni: any;
 
 const store = useWorkflowStore();
+const userStore = useUserStore();
+
+onMounted(() => {
+  // FORCE RESET loading to ensure no stuck overlays
+  store.setLoading(false);
+});
 
 // Context-aware loading tips based on current step
 const creatingTips = [
@@ -37,8 +47,8 @@ const currentStepIndex = computed(() => {
     case 'creating':
       return 0;
     case 'title-selection':
-    case 'processing':
       return 1;
+    case 'processing': // Transitioning to result, show step 2 (Step 3) as active
     case 'result':
       return 2;
     default:
@@ -47,14 +57,28 @@ const currentStepIndex = computed(() => {
 });
 
 const steps = [
-  { name: '构思', icon: '💡' },
-  { name: '选题', icon: '🎯' },
-  { name: '成稿', icon: '📝' }
+  { name: '构思', icon: 'light-bulb' },
+  { name: '选题', icon: 'target' },
+  { name: '成稿', icon: 'document-text' }
 ];
 
 const handleCancel = () => {
   uni.vibrateShort();
   store.resetState();
+};
+
+const handleLoginSuccess = async (): Promise<void> => {
+  const pending = userStore.consumePendingWorkflowAction();
+  if (!pending) return;
+
+  if (pending.type === 'startCreation') {
+    await store.startCreation();
+    return;
+  }
+
+  if (pending.type === 'selectTitle') {
+    await store.selectTitle(pending.payload.title);
+  }
 };
 
 watch(() => store.state.isLoading, (isLoading) => {
@@ -75,170 +99,169 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <view class="page-container relative bg-gray-50 h-screen flex flex-col overflow-hidden">
-    <!-- Header / Branding -->
+  <view class="page-container relative aw-bg h-screen flex flex-col overflow-hidden font-sans">
+    <!-- Header / Branding (Sheet Style) -->
     <view 
-      class="pt-16 px-6 pb-12 bg-linear-to-br from-blue-600 to-indigo-700 text-white relative overflow-hidden"
-      style="padding-top: calc(4rem + env(safe-area-inset-top));"
+      class="aw-surface z-30 transition-all duration-300 relative"
+      :class="store.state.currentStep === 'result' ? '' : 'shadow-[0_4px_20px_rgba(0,0,0,0.02)]'"
+      style="padding-top: calc(0.75rem + env(safe-area-inset-top));"
     >
-      <!-- Decorative circles -->
-      <view class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl"></view>
-      <view class="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full -ml-10 -mb-10 blur-2xl"></view>
-      
-      <view class="relative z-10">
-        <view class="text-3xl font-extrabold mb-2 tracking-tight">爆文创作助手</view>
-        <view class="text-blue-100 text-sm font-medium opacity-90">AI驱动的微信公众号爆款内容生产流</view>
-
-        <!-- Step Indicator -->
-        <view class="flex items-center justify-between mt-8 relative">
-          <view v-for="(step, index) in steps" :key="index" class="flex flex-col items-center flex-1 relative group">
-            <!-- Line connector -->
-            <view v-if="index < steps.length - 1" class="absolute top-3.5 left-[50%] w-full h-[2px] bg-white/20">
-               <view class="h-full bg-white/90 transition-all duration-500 ease-out" :style="{ width: index < currentStepIndex ? '100%' : '0%' }"></view>
+      <view class="px-6 pb-4">
+        <!-- Top Row: Logo & User Status -->
+        <view class="flex items-center justify-between mb-6">
+          <view class="flex items-center gap-3">
+            <view class="w-9 h-9 rounded-xl bg-linear-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+               <base-icon name="sparkles" :size="18" />
             </view>
-            
-            <!-- Circle -->
-            <view 
-              class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-500 z-10 border-2"
-              :class="index <= currentStepIndex ? 'bg-white border-white text-blue-600 scale-110 shadow-lg' : 'bg-transparent border-white/30 text-white/60'"
-            >
-              <text v-if="index < currentStepIndex" class="font-bold">✓</text>
-              <text v-else>{{ index + 1 }}</text>
+            <view class="flex flex-col">
+              <text class="text-[17px] font-bold text-slate-800 dark:text-white tracking-tight leading-none">爆文创作助手</text>
+              <text class="text-[11px] text-slate-400 mt-1 font-medium tracking-wide">AI驱动 · 爆文生产流</text>
             </view>
-            
-            <!-- Label -->
-            <text 
-              class="text-xs mt-2 font-medium transition-all duration-300"
-              :class="index <= currentStepIndex ? 'text-white opacity-100 translate-y-0' : 'text-blue-200 opacity-60 translate-y-0.5'"
-            >
-              {{ step.name }}
-            </text>
           </view>
+          
+          <view class="flex items-center gap-2">
+            <view
+              v-if="!userStore.isLogin"
+              class="text-[10px] px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-900/30 font-bold"
+            >
+              剩余 {{ userStore.state.trialRemaining }} 次
+            </view>
+            <view 
+              class="text-[10px] px-2.5 py-1 rounded-full border font-bold flex items-center gap-1.5 transition-colors"
+              :class="userStore.isLogin ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/30' : 'aw-surface-2 aw-text-muted aw-border'"
+            >
+              <view class="w-1.5 h-1.5 rounded-full" :class="userStore.isLogin ? 'bg-emerald-500' : 'bg-slate-300'"></view>
+              {{ userStore.isLogin ? '已登录' : '未登录' }}
+            </view>
+          </view>
+        </view>
+
+        <!-- Minimal Step Indicator -->
+        <view class="flex items-center justify-between px-1 relative">
+           <view 
+              v-for="(step, index) in steps" 
+              :key="index"
+              class="flex items-center gap-2 group transition-all duration-500 relative z-10"
+              :class="index <= currentStepIndex ? 'opacity-100' : 'opacity-40 grayscale'"
+           >
+              <view 
+                class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold border transition-all duration-500"
+                :class="[
+                  index < currentStepIndex 
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : index === currentStepIndex 
+                      ? 'bg-white dark:bg-slate-900 border-blue-600 text-blue-600 ring-4 ring-blue-50 dark:ring-blue-900/20' 
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
+                ]"
+              >
+                <base-icon v-if="index < currentStepIndex" name="check" :size="12" />
+                <text v-else>{{ index + 1 }}</text>
+              </view>
+              <text 
+                class="text-xs font-bold transition-colors duration-300 hidden sm:block"
+                :class="index <= currentStepIndex ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'"
+              >
+                {{ step.name }}
+              </text>
+              
+              <!-- Connector Line -->
+              <view 
+                v-if="index < steps.length - 1" 
+                class="absolute left-8 w-[calc(100vw/3-2rem)] h-[2px] -z-10 transition-colors duration-500"
+                :class="index < currentStepIndex ? 'bg-blue-500' : 'bg-slate-100 dark:bg-slate-800'"
+              ></view>
+           </view>
         </view>
       </view>
     </view>
 
-    <!-- Content Area (Overlapping Header) -->
-    <view 
-      class="flex-1 -mt-8 px-4 overflow-hidden flex flex-col z-20"
-      style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-    >
+    <!-- Main Content Area -->
+    <view class="flex-1 w-full relative overflow-hidden aw-bg">
       
-      <!-- Loading State -->
-      <view v-if="store.state.isLoading" class="flex-1 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl p-8 border border-white/50">
-        <view class="relative mb-8">
-          <view class="w-20 h-20 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></view>
-          <view class="absolute inset-0 flex items-center justify-center">
-            <text class="text-2xl animate-pulse">🤖</text>
+      <!-- Loading Overlay -->
+      <view 
+        v-if="store.state.isLoading" 
+        class="absolute inset-0 z-50 flex flex-col items-center justify-center aw-surface-overlay backdrop-blur-md p-8 animate-fade-in"
+      >
+        <view class="relative mb-10">
+          <view class="w-20 h-20 border-[3px] border-slate-100 dark:border-slate-800 border-t-blue-600 rounded-full animate-spin"></view>
+          <view class="absolute inset-0 flex items-center justify-center text-blue-600 animate-pulse">
+            <base-icon name="robot" :size="32" />
           </view>
         </view>
         
-        <view class="text-xl font-bold text-gray-800 mb-2 text-center">{{ store.state.loadingMessage }}</view>
-        <view class="text-sm text-gray-500 mb-10 text-center px-8 leading-relaxed h-5 transition-all duration-500">
+        <view class="text-xl font-bold text-slate-800 dark:text-white mb-3 text-center tracking-tight">{{ store.state.loadingMessage }}</view>
+        <view class="text-sm text-slate-500 dark:text-slate-400 mb-12 text-center h-6 leading-6 transition-all duration-300 font-medium">
           {{ loadingTips[currentTipIndex] }}
         </view>
         
-        <button 
-          class="px-8 py-2.5 text-sm font-medium text-gray-500 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-full transition-all active:scale-95 flex items-center"
+        <base-button
+          type="text"
+          size="md"
           @click="handleCancel"
+          class="text-slate-400 hover:text-slate-600"
         >
-          <text class="mr-1">✕</text> 取消生成
-        </button>
+          取消生成
+        </base-button>
       </view>
 
-      <!-- Steps -->
-      <WorkflowInput v-else-if="store.state.currentStep === 'input'" />
-      <TitleSelector v-else-if="store.state.currentStep === 'title-selection'" class="flex-1" />
-      <ResultDisplay v-else-if="store.state.currentStep === 'result'" />
-      
-      <!-- Intermediate States -->
-      <view v-else-if="store.state.currentStep === 'creating' || store.state.currentStep === 'processing'" class="hidden">
-        <!-- These states are handled by the loading view above usually, but if loading is false for some reason -->
+      <!-- Content Views -->
+      <view class="h-full w-full flex flex-col transition-all duration-500 ease-out">
+        <workflow-input v-if="store.state.currentStep === 'input'" class="flex-1" key="input" />
+        <title-selector v-else-if="store.state.currentStep === 'title-selection'" class="flex-1" key="title" />
+        <result-display v-else-if="store.state.currentStep === 'result'" class="flex-1" key="result" />
+        
+        <!-- Fallback -->
+        <view 
+          v-else-if="!store.state.isLoading && store.state.currentStep !== 'creating' && store.state.currentStep !== 'processing'" 
+          class="flex-1 flex items-center justify-center aw-text-muted text-sm"
+          key="fallback"
+        >
+          未知状态: {{ store.state.currentStep }}
+        </view>
       </view>
-
-      <!-- Fallback / Error -->
-      <view v-else class="p-4 text-center text-red-500">
-        未知状态，请刷新重试 ({{ store.state.currentStep }})
-      </view>
-
     </view>
+
+    <login-modal @success="handleLoginSuccess" />
   </view>
 </template>
 
 <style lang="scss">
 page {
-  background-color: #f9fafb;
+  background-color: var(--aw-bg);
   height: 100vh;
   overflow: hidden;
 }
 
+/* Global Transition Styles */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.98);
+}
+
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 .animate-spin {
   animation: spin 1s linear infinite;
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(12px); }
 }
-
 .animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-slide-up {
-  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-pulse-slow {
-  animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.animate-pulse-slower {
-  animation: pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .5;
-  }
+  animation: fadeIn 0.4s ease-out forwards;
 }
 </style>

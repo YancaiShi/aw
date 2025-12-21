@@ -42,12 +42,14 @@
 - 全局状态统一使用 **Pinia** 管理，不再新增 Vuex 等其他全局状态方案。
 - 所有 Store 均使用 **组合式 API 写法（`defineStore` + setup 形式）**：
   - 统一使用：
+
     ```ts
     export const useUserStore = defineStore('user', () => {
       // state + getters + actions
       return { }
     })
     ```
+
   - 禁用传统 options 写法（`state/getters/actions` 分开写的对象式）。
 
 ### 2.2 Store 内状态定义
@@ -55,6 +57,7 @@
 - **状态（state）**
   - 对象 / 数组优先用 `reactive`，基础类型使用 `ref`。
   - 需要可重置的状态，使用“工厂函数 + `Object.assign`”模式：
+
     ```ts
     const createInitialState = () => ({
       userInfo: null as UserInfo | null,
@@ -70,6 +73,7 @@
 
 - **计算属性（getters）**
   - 通过 `computed` 定义，只读不允许在外部修改：
+
     ```ts
     const isLogin = computed(() => !!state.token)
     ```
@@ -78,12 +82,15 @@
 
 - 严格遵守：**修改 Pinia 中的变量只能通过 Store 内的方法（actions）完成，不得在组件中直接修改**。
   - ❌ 禁止：
+
     ```ts
     const userStore = useUserStore()
     userStore.token = 'xxx'
     userStore.userInfo.name = 'Tom'
     ```
+
   - ✅ 必须通过 Store 方法：
+
     ```ts
     const userStore = useUserStore()
     userStore.setToken('xxx')
@@ -167,8 +174,12 @@
 
 - 变量 / 函数：小驼峰命名，语义明确。
   - 例如：`isLoading`、`userList`、`fetchUserDetail`。
-- 组件：大驼峰命名。
-  - 例如：`UserList`、`UserDetailForm`。
+- 组件（模板标签与目录）：统一使用 **kebab-case（短横线）**。
+  - 例如：`<user-list />`、`<login-modal />`。
+  - 目录/文件示例：`src/components/auth/login-modal/index.vue`。
+  - 说明：uni-app 小程序端对组件路径与自动组件解析更敏感，kebab-case 可显著减少“Component is not found in path ...”类问题。
+- 组件（脚本 import 变量名）：使用大驼峰命名。
+  - 例如：`import LoginModal from '@/components/auth/login-modal/index.vue'`。
 - 布尔变量：
   - 以 `is/has/should/can` 开头，表达明确的真假含义。
 - 禁止使用无意义命名：
@@ -176,22 +187,22 @@
 
 ### 5.2 组件与页面命名最佳实践
 
-- **组件名（Component Name）**
-  - 使用大驼峰（PascalCase），且为**多个单词**避免与原生元素冲突：
-    - ✅ `UserList`、`UserDetailForm`、`AppHeader`
-    - ❌ `List`、`Header`（语义不清或容易与基础组件/HTML 冲突）。
-  - 单文件组件内的 `name`（如需要）与组件名保持一致：
-    - 组件名：`UserList` → `name: 'UserList'`。
+- **组件标签名（Template Tag Name）**
+  - 模板中统一使用 kebab-case，避免跨端解析差异：
+    - ✅ `<user-list />`、`<user-detail-form />`、`<app-header />`
+    - ❌ `<UserList />`（小程序端/自动解析场景下更容易踩坑）。
+  - 如需在组件内声明 `name`（可选），推荐仍使用 PascalCase（便于调试与 DevTools 定位）。
 
 - **组件文件与目录结构（统一约定）**
-  - 所有组件一律使用“目录名 = 组件名 + `index.vue`”结构，便于扩展同一组件的子文件（types、hooks、样式等）：
-    - `src/components/user/UserList/index.vue`
-    - `src/components/user/UserList/types.ts`
-    - `src/components/user/UserList/hooks.ts`
+  - 所有组件一律使用“目录名 = kebab-case + `index.vue`”结构，便于扩展同一组件的子文件（types、hooks、样式等）：
+    - `src/components/user/user-list/index.vue`
+    - `src/components/user/user-list/types.ts`
+    - `src/components/user/user-list/hooks.ts`
   - 基础组件同样遵守该结构，例如：
     - `src/components/base/BaseButton/index.vue`
-  - 对外引用时组件名仍为 `UserList`，导入路径直接指向目录：
-    - `import UserList from '@/components/user/UserList'`
+  - 对外引用时：
+    - import 变量使用 PascalCase；路径使用 kebab-case：
+    - `import UserList from '@/components/user/user-list/index.vue'`
 
 - **页面组件（View/Page）命名**
   - 页面组件同样统一使用目录 + `index.vue` 结构，按业务模块划分：
@@ -202,7 +213,7 @@
     - 如 `UserListPage`、`UserDetailPage`、`DashboardPage`。
 
 - **目录命名**
-  - 目录统一使用小写短横线（kebab-case）或全小写：
+  - 目录统一使用小写短横线（kebab-case）：
     - `user`, `user-center`, `order-list`。
   - 避免缩写过度，目录名应能表达业务含义。
 
@@ -347,4 +358,3 @@
     - HTTP 请求封装、国际化与图标方案等全局插件约定。
 
 > 开发时如涉及工程能力（状态管理挂载、构建配置、全局插件等），请优先查阅该集成规范。
-
